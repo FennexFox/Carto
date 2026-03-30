@@ -46,6 +46,11 @@ namespace Carto.Domain
         public bool isCargo;
 
         /// <summary>
+        /// Whether this route is currently active.
+        /// </summary>
+        public bool isActive;
+
+        /// <summary>
         /// Whether this route transport passengers or not.
         /// （這個運輸服務路線是否輸送旅客？）
         /// </summary>
@@ -130,7 +135,7 @@ namespace Carto.Domain
 
         public override readonly string ToString()
         {
-            return $"Route({entity.Index}:{entity.Version}) - Capacity [{capacity}], Color [{color}], Has Custom Name [{hasCustomName}], Is Cargo [{isCargo}], Is Passenger [{isPassenger}], Length [{length}], Number [{number}], Passenger [{passenger}], Prefab [{prefab.Index}:{prefab.Version}], Stop [{stop}], Transport [{transport}], Vehicle [{vehicle}], Weight [{weight}]";
+            return $"Route({entity.Index}:{entity.Version}) - Capacity [{capacity}], Color [{color}], Has Custom Name [{hasCustomName}], Is Active [{isActive}], Is Cargo [{isCargo}], Is Passenger [{isPassenger}], Length [{length}], Number [{number}], Passenger [{passenger}], Prefab [{prefab.Index}:{prefab.Version}], Stop [{stop}], Transport [{transport}], Vehicle [{vehicle}], Weight [{weight}]";
         }
     }
 }

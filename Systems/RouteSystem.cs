@@ -17,6 +17,7 @@ using Newtonsoft.Json;
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Text;
 using System.Threading.Tasks;
 using Unity.Burst;
 using Unity.Collections;
@@ -326,17 +327,25 @@ namespace Carto.Systems
 
             for (int i = 0; i < routeWaypoints.Length; i++)
             {
-                if (connectedLookup.TryGetComponent(routeWaypoints[i].m_Waypoint, out Connected connectedComponent))
-                {
-                    Entity connected = connectedComponent.m_Connected;
-                    if (transportStopLookup.HasComponent(connected) && !taxiStandLookup.HasComponent(connected))
-                    {
-                        count++;
-                    }
-                }
+                if (TryGetTransportStop(routeWaypoints[i].m_Waypoint, ref connectedLookup, ref taxiStandLookup, ref transportStopLookup, out _)) count++;
             }
 
             return count;
+        }
+
+        /// <summary>
+        /// Try to resolve a route waypoint into an exportable transport stop.
+        /// </summary>
+        private static bool TryGetTransportStop(Entity waypoint, ref ComponentLookup<Connected> connectedLookup,
+                                                ref ComponentLookup<TaxiStand> taxiStandLookup, ref ComponentLookup<TransportStop> transportStopLookup,
+                                                out Entity stop)
+        {
+            stop = Entity.Null;
+            if (!connectedLookup.TryGetComponent(waypoint, out Connected connectedComponent)) return false;
+            Entity connected = connectedComponent.m_Connected;
+            if (!transportStopLookup.HasComponent(connected) || taxiStandLookup.HasComponent(connected)) return false;
+            stop = connected;
+            return true;
         }
 
         /// <summary>
@@ -570,12 +579,15 @@ namespace Carto.Systems
         {
             bool hasName = options.Contains(Property.Name, IO.System.Route) && validatedFields.Contains(Property.Name);
             bool hasColor = options.Contains(Property.Color, IO.System.Route) && validatedFields.Contains(Property.Color);
+            bool hasIsActive = options.Contains(Property.IsActive, IO.System.Route) && validatedFields.Contains(Property.IsActive);
             bool hasLength = options.Contains(Property.Length, IO.System.Route) && validatedFields.Contains(Property.Length);
             bool hasModel = options.Contains(Property.Model, IO.System.Route) && validatedFields.Contains(Property.Model);
             bool hasObject = options.Contains(Property.Object, IO.System.Route) && validatedFields.Contains(Property.Object);
             bool hasPassenger = options.Contains(Property.Passenger, IO.System.Route) && validatedFields.Contains(Property.Passenger);
             bool hasRoute = options.Contains(Property.Route, IO.System.Route) && validatedFields.Contains(Property.Route);
+            bool hasRouteId = options.Contains(Property.RouteId, IO.System.Route) && validatedFields.Contains(Property.RouteId);
             bool hasStop = options.Contains(Property.Stop, IO.System.Route) && validatedFields.Contains(Property.Stop);
+            bool hasTotalCapacity = options.Contains(Property.TotalCapacity, IO.System.Route) && validatedFields.Contains(Property.TotalCapacity);
             bool hasTransport = options.Contains(Property.Transport, IO.System.Route) && validatedFields.Contains(Property.Transport);
             bool hasUsage = options.Contains(Property.Usage, IO.System.Route) && validatedFields.Contains(Property.Usage);
             bool hasVehicle = options.Contains(Property.Vehicle, IO.System.Route) && validatedFields.Contains(Property.Vehicle);
@@ -598,13 +610,16 @@ namespace Carto.Systems
             try
             {
                 FieldInfo colorField = new("#ZZZZZZ");
+                FieldInfo isActiveField = new(false);
                 FieldInfo lengthField = new(0f);
                 FieldInfo modelField = new(0, 0, false, FieldType.String);
                 FieldInfo nameField = new(0, 0, false, FieldType.String);
                 FieldInfo objectField = new(0, 0, false, FieldType.String);
                 FieldInfo passengerField = new(0);
                 FieldInfo routeField = new(0, 0, false, FieldType.String);
+                FieldInfo routeIdField = new(0, 0, false, FieldType.String);
                 FieldInfo stopField = new(0);
+                FieldInfo totalCapacityField = new(0);
                 FieldInfo transportField = new(0, 0, false, FieldType.String);
                 FieldInfo usageField = new(0.0001f);
                 FieldInfo vehicleField = new(0);
@@ -628,6 +643,10 @@ namespace Carto.Systems
                     if (hasLength)
                     {
                         lengthField += new FieldInfo(routeStat.length);
+                    }
+                    if (hasIsActive)
+                    {
+                        isActiveField += new FieldInfo(routeStat.isActive);
                     }
                     if (hasModel)
                     {
@@ -666,9 +685,17 @@ namespace Carto.Systems
                         routeRoutes.Add(routeNumbering);
                         routeField += new FieldInfo(routeNumbering);
                     }
+                    if (hasRouteId)
+                    {
+                        routeIdField += new FieldInfo(IOUtils.GetEntityId(routeStat.entity));
+                    }
                     if (hasStop)
                     {
                         stopField += new FieldInfo(routeStat.stop);
+                    }
+                    if (hasTotalCapacity)
+                    {
+                        totalCapacityField += new FieldInfo(routeStat.capacity);
                     }
                     if (hasTransport)
                     {
@@ -686,6 +713,7 @@ namespace Carto.Systems
 
                 if (hasName) _fieldMap.Add(Property.Name, nameField);
                 if (hasColor) _fieldMap.Add(Property.Color, colorField);
+                if (hasIsActive) _fieldMap.Add(Property.IsActive, isActiveField);
                 if (hasLength)
                 {
                     lengthField = Shapefile.ApplyFieldInfoConstraint(Property.Length, lengthField);
@@ -699,10 +727,16 @@ namespace Carto.Systems
                     _fieldMap.Add(Property.Passenger, passengerField);
                 }
                 if (hasRoute) _fieldMap.Add(Property.Route, routeField);
+                if (hasRouteId) _fieldMap.Add(Property.RouteId, routeIdField);
                 if (hasStop)
                 {
                     stopField = Shapefile.ApplyFieldInfoConstraint(Property.Stop, stopField);
                     _fieldMap.Add(Property.Stop, stopField);
+                }
+                if (hasTotalCapacity)
+                {
+                    totalCapacityField = Shapefile.ApplyFieldInfoConstraint(Property.TotalCapacity, totalCapacityField);
+                    _fieldMap.Add(Property.TotalCapacity, totalCapacityField);
                 }
                 if (hasTransport) _fieldMap.Add(Property.Transport, transportField);
                 if (hasUsage)
@@ -745,6 +779,10 @@ namespace Carto.Systems
                         {
                             Shapefile.WriteRecord(writer, colorField, $"#{UnityEngine.ColorUtility.ToHtmlStringRGB(routeStat.color)}");
                         }
+                        if (hasIsActive)
+                        {
+                            Shapefile.WriteRecord(writer, isActiveField, routeStat.isActive);
+                        }
                         if (hasLength)
                         {
                             Shapefile.WriteRecord(writer, lengthField, routeStat.length);
@@ -766,9 +804,17 @@ namespace Carto.Systems
                         {
                             Shapefile.WriteRecord(writer, routeField, routeRoutes[i]);
                         }
+                        if (hasRouteId)
+                        {
+                            Shapefile.WriteRecord(writer, routeIdField, IOUtils.GetEntityId(route));
+                        }
                         if (hasStop)
                         {
                             Shapefile.WriteRecord(writer, stopField, routeStat.stop);
+                        }
+                        if (hasTotalCapacity)
+                        {
+                            Shapefile.WriteRecord(writer, totalCapacityField, routeStat.capacity);
                         }
                         if (hasTransport)
                         {
@@ -815,12 +861,15 @@ namespace Carto.Systems
         {
             bool hasName = options.Contains(Property.Name, IO.System.Route);
             bool hasColor = options.Contains(Property.Color, IO.System.Route);
+            bool hasIsActive = options.Contains(Property.IsActive, IO.System.Route);
             bool hasLength = options.Contains(Property.Length, IO.System.Route);
             bool hasModel = options.Contains(Property.Model, IO.System.Route);
             bool hasObject = options.Contains(Property.Object, IO.System.Route);
             bool hasPassenger = options.Contains(Property.Passenger, IO.System.Route);
             bool hasRoute = options.Contains(Property.Route, IO.System.Route);
+            bool hasRouteId = options.Contains(Property.RouteId, IO.System.Route);
             bool hasStop = options.Contains(Property.Stop, IO.System.Route);
+            bool hasTotalCapacity = options.Contains(Property.TotalCapacity, IO.System.Route);
             bool hasTransport = options.Contains(Property.Transport, IO.System.Route);
             bool hasUsage = options.Contains(Property.Usage, IO.System.Route);
             bool hasVehicle = options.Contains(Property.Vehicle, IO.System.Route);
@@ -908,6 +957,10 @@ namespace Carto.Systems
                         {
                             GeoJson.WriteProperty(writer, Property.Color, $"#{UnityEngine.ColorUtility.ToHtmlStringRGB(routeStat.color)}");
                         }
+                        if (hasIsActive)
+                        {
+                            GeoJson.WriteProperty(writer, Property.IsActive, routeStat.isActive);
+                        }
                         if (hasLength)
                         {
                             GeoJson.WriteProperty(writer, Property.Length, routeStat.length);
@@ -929,9 +982,17 @@ namespace Carto.Systems
                         {
                             GeoJson.WriteProperty(writer, Property.Route, routeRoutes[i]);
                         }
+                        if (hasRouteId)
+                        {
+                            GeoJson.WriteProperty(writer, Property.RouteId, IOUtils.GetEntityId(route));
+                        }
                         if (hasStop)
                         {
                             GeoJson.WriteProperty(writer, Property.Stop, routeStat.stop);
+                        }
+                        if (hasTotalCapacity)
+                        {
+                            GeoJson.WriteProperty(writer, Property.TotalCapacity, routeStat.capacity);
                         }
                         if (hasTransport)
                         {
@@ -969,6 +1030,79 @@ namespace Carto.Systems
             {
                 CommonUtils.Dispose(ref nodeEntityMap);
                 Dispose();
+            }
+        }
+
+        /// <summary>
+        /// Write route-stop relationships to a CSV sidecar.
+        /// </summary>
+        public void WriteRouteStopCSV(TextWriter writer, Options options)
+        {
+            NativeArray<Entity> routes = default;
+            NativeParallelHashMap<Entity, Game.Prefabs.TransportLineData> validRoutePrefabsDataMap = default;
+            NativeParallelHashSet<EnumWrapper<Game.Prefabs.TransportType>> exportableTransportTypes = default;
+
+            try
+            {
+                validRoutePrefabsDataMap = new(_routePrefabQuery.CalculateEntityCount(), Allocator.Persistent);
+                exportableTransportTypes = new(ExportableTransportTypes.Count, Allocator.Persistent);
+                CommonUtils.UnmanagedCopy(ExportableTransportTypes, ref exportableTransportTypes);
+
+                CollectRoutePrefabsJob collectPrefabsJob = new()
+                {
+                    acceptedRouteTypes = options.Features,
+                    exportableTransportTypes = exportableTransportTypes,
+                    validRoutePrefabsDataMap = validRoutePrefabsDataMap.AsParallelWriter()
+                };
+                JobHandle collectRoutesHandle = collectPrefabsJob.ScheduleParallel(_routePrefabQuery, default);
+                collectRoutesHandle.Complete();
+
+                BufferLookup<RouteWaypoint> routeWaypointBufferLookup = GetBufferLookup<RouteWaypoint>(true);
+                ComponentLookup<Connected> connectedLookup = GetComponentLookup<Connected>(true);
+                ComponentLookup<Game.Prefabs.PrefabRef> prefabRefLookup = GetComponentLookup<Game.Prefabs.PrefabRef>(true);
+                ComponentLookup<TaxiStand> taxiStandLookup = GetComponentLookup<TaxiStand>(true);
+                ComponentLookup<TransportStop> transportStopLookup = GetComponentLookup<TransportStop>(true);
+                ComponentLookup<Route> routeLookup = GetComponentLookup<Route>(true);
+
+                writer.WriteLine("route_id,stop_id,sequence");
+                routes = _routeQuery.ToEntityArray(Allocator.Persistent);
+
+                for (int i = 0; i < routes.Length; i++)
+                {
+                    Entity route = routes[i];
+                    if (!prefabRefLookup.TryGetComponent(route, out Game.Prefabs.PrefabRef prefabRef) ||
+                        !routeLookup.TryGetComponent(route, out Route routeComponent) ||
+                        !routeWaypointBufferLookup.TryGetBuffer(route, out DynamicBuffer<RouteWaypoint> routeWaypoints) ||
+                        !IsValidRoute(options.InactiveRoute, prefabRef, routeComponent, ref validRoutePrefabsDataMap, out _))
+                    {
+                        continue;
+                    }
+
+                    string routeId = IOUtils.GetEntityId(route);
+                    int sequence = 0;
+
+                    for (int j = 0; j < routeWaypoints.Length; j++)
+                    {
+                        if (!TryGetTransportStop(routeWaypoints[j].m_Waypoint, ref connectedLookup, ref taxiStandLookup, ref transportStopLookup, out Entity stop)) continue;
+                        sequence++;
+                        writer.Write(routeId);
+                        writer.Write(',');
+                        writer.Write(IOUtils.GetEntityId(stop));
+                        writer.Write(',');
+                        writer.WriteLine(sequence);
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _log.Error(ex.ToString());
+                IO.IO.DisposeAll();
+            }
+            finally
+            {
+                CommonUtils.Dispose(ref routes);
+                CommonUtils.Dispose(ref exportableTransportTypes);
+                CommonUtils.Dispose(ref validRoutePrefabsDataMap);
             }
         }
 
@@ -1261,6 +1395,7 @@ namespace Carto.Systems
                     color = routeColor.m_Color,
                     hasCustomName = customNameLookup.HasComponent(route),
                     isCargo = routeData.m_CargoTransport,
+                    isActive = !RouteUtils.CheckOption(routeComponent, RouteOption.Inactive),
                     isPassenger = routeData.m_PassengerTransport,
                     length = GetRouteLength(routeSegments, ref pathInformationLookup),
                     number = routeNumber.m_Number,
