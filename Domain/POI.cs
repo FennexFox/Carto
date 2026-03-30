@@ -52,6 +52,11 @@ namespace Carto.Domain
         public bool hasOwner;
 
         /// <summary>
+        /// Whether this POI represents a transport stop marker.
+        /// </summary>
+        public bool isTransportStop;
+
+        /// <summary>
         /// Whether the address of this `POI` is mapped to a district or not.
         /// （這個 `POI` 是否已映射至一個行政區？）
         /// </summary>
@@ -81,9 +86,19 @@ namespace Carto.Domain
         /// </summary>
         public Entity owner;
 
+        /// <summary>
+        /// The average waiting time at the stop in seconds.
+        /// </summary>
+        public int avgWaitingTime;
+
+        /// <summary>
+        /// The number of waiting passengers at the stop.
+        /// </summary>
+        public int waiting;
+
         public override readonly string ToString()
         {
-            return $"POI({entity.Index}:{entity.Version}) - Brand [{brand}], Has Custom Name [{hasCustomName}], Has Owner [{hasOwner}], Is Address Verified [{isAddressVerified}], Is Privte [{isPrivate}], Object Type [{objectType}], Owner [{owner.Index}:{owner.Version}]";
+            return $"POI({entity.Index}:{entity.Version}) - Avg Waiting Time [{avgWaitingTime}], Brand [{brand}], Has Custom Name [{hasCustomName}], Has Owner [{hasOwner}], Is Address Verified [{isAddressVerified}], Is Private [{isPrivate}], Is Stop [{isTransportStop}], Object Type [{objectType}], Owner [{owner.Index}:{owner.Version}], Waiting [{waiting}]";
         }
     }
 }

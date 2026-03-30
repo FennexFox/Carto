@@ -1384,8 +1384,12 @@ namespace Carto.Systems
         {
             bool hasName = options.Contains(Property.Name, IO.System.POI) && validatedFields.Contains(Property.Name);
             bool hasAddress = options.Contains(Property.Address, IO.System.POI) && validatedFields.Contains(Property.Address);
+            bool hasAvgWaitingTime = options.Contains(Property.AverageWaitingTime, IO.System.POI) && validatedFields.Contains(Property.AverageWaitingTime);
             bool hasCategory = options.Contains(Property.Category, IO.System.POI) && validatedFields.Contains(Property.Category);
             bool hasObject = options.Contains(Property.Object, IO.System.POI) && validatedFields.Contains(Property.Object);
+            bool hasParentFacilityId = options.Contains(Property.ParentFacilityId, IO.System.POI) && validatedFields.Contains(Property.ParentFacilityId);
+            bool hasStopId = options.Contains(Property.StopId, IO.System.POI) && validatedFields.Contains(Property.StopId);
+            bool hasWaiting = options.Contains(Property.Waiting, IO.System.POI) && validatedFields.Contains(Property.Waiting);
 
             // Validate native containers integrity.（驗證原生容器的完整性。）
             CommonUtils.ValidateIntegrity(ref _categoryEntityMap, true);
@@ -1403,9 +1407,13 @@ namespace Carto.Systems
             try
             {
                 FieldInfo addressField = new(0, 0, false, FieldType.String);
+                FieldInfo avgWaitingTimeField = new(0);
                 FieldInfo categoryField = new(0, 0, false, FieldType.String);
                 FieldInfo nameField = new(0, 0, false, FieldType.String);
                 FieldInfo objectField = new(0, 0, false, FieldType.String);
+                FieldInfo parentFacilityIdField = new(0, 0, false, FieldType.String);
+                FieldInfo stopIdField = new(0, 0, false, FieldType.String);
+                FieldInfo waitingField = new(0);
 
                 for (int i = 0; i < _localPOIs.Length; i++)
                 {
@@ -1426,6 +1434,10 @@ namespace Carto.Systems
                         POIAddresses.Add(address);
                         addressField += new FieldInfo(address.district);
                         addressField += new FieldInfo(address.street);
+                    }
+                    if (hasAvgWaitingTime)
+                    {
+                        avgWaitingTimeField += new FieldInfo(poi.avgWaitingTime);
                     }
                     if (hasCategory)
                     {
@@ -1455,6 +1467,18 @@ namespace Carto.Systems
                         Feature displayType = options.Display[(Property.Object, IO.System.Unknown)] ? originalObject : CommonUtils.GetFirstMatch(originalObject, IO.IO.FeatureDisplayOrder);
                         objectField += new FieldInfo(displayType.ToString("G"));
                     }
+                    if (hasParentFacilityId)
+                    {
+                        parentFacilityIdField += new FieldInfo((poi.isTransportStop && poi.hasOwner) ? IOUtils.GetEntityId(poi.owner) : string.Empty);
+                    }
+                    if (hasStopId)
+                    {
+                        stopIdField += new FieldInfo(poi.isTransportStop ? IOUtils.GetEntityId(entity) : string.Empty);
+                    }
+                    if (hasWaiting)
+                    {
+                        waitingField += new FieldInfo(poi.waiting);
+                    }
                 }
 
                 if (hasName)
@@ -1465,6 +1489,11 @@ namespace Carto.Systems
                 {
                     _fieldMap.Add(Property.Address, addressField);
                 }
+                if (hasAvgWaitingTime)
+                {
+                    avgWaitingTimeField = Shapefile.ApplyFieldInfoConstraint(Property.AverageWaitingTime, avgWaitingTimeField);
+                    _fieldMap.Add(Property.AverageWaitingTime, avgWaitingTimeField);
+                }
                 if (hasCategory)
                 {
                     _fieldMap.Add(Property.Category, categoryField);
@@ -1472,6 +1501,19 @@ namespace Carto.Systems
                 if (hasObject)
                 {
                     _fieldMap.Add(Property.Object, objectField);
+                }
+                if (hasParentFacilityId)
+                {
+                    _fieldMap.Add(Property.ParentFacilityId, parentFacilityIdField);
+                }
+                if (hasStopId)
+                {
+                    _fieldMap.Add(Property.StopId, stopIdField);
+                }
+                if (hasWaiting)
+                {
+                    waitingField = Shapefile.ApplyFieldInfoConstraint(Property.Waiting, waitingField);
+                    _fieldMap.Add(Property.Waiting, waitingField);
                 }
 
                 // Sync the entity order with that of the .shp file.（與 .shp 檔案的實體順序同步。）
@@ -1507,6 +1549,10 @@ namespace Carto.Systems
                             Shapefile.WriteRecord(writer, addressField, address.street);
                             Shapefile.WriteRecord(writer, new(100000), address.number);
                         }
+                        if (hasAvgWaitingTime)
+                        {
+                            Shapefile.WriteRecord(writer, avgWaitingTimeField, poi.avgWaitingTime);
+                        }
                         if (hasCategory)
                         {
                             string category = string.Empty;
@@ -1533,6 +1579,18 @@ namespace Carto.Systems
                         {
                             Feature displayType = options.Display[(Property.Object, IO.System.Unknown)] ? originalObject : CommonUtils.GetFirstMatch(originalObject, IO.IO.FeatureDisplayOrder);
                             Shapefile.WriteRecord(writer, objectField, displayType.ToString("G"));
+                        }
+                        if (hasParentFacilityId)
+                        {
+                            Shapefile.WriteRecord(writer, parentFacilityIdField, (poi.isTransportStop && poi.hasOwner) ? IOUtils.GetEntityId(poi.owner) : string.Empty);
+                        }
+                        if (hasStopId)
+                        {
+                            Shapefile.WriteRecord(writer, stopIdField, poi.isTransportStop ? IOUtils.GetEntityId(entity) : string.Empty);
+                        }
+                        if (hasWaiting)
+                        {
+                            Shapefile.WriteRecord(writer, waitingField, poi.waiting);
                         }
                     }
                 });
@@ -1569,8 +1627,12 @@ namespace Carto.Systems
 
             bool hasName = options.Contains(Property.Name, IO.System.POI);
             bool hasAddress = options.Contains(Property.Address, IO.System.POI);
+            bool hasAvgWaitingTime = options.Contains(Property.AverageWaitingTime, IO.System.POI);
             bool hasCategory = options.Contains(Property.Category, IO.System.POI);
             bool hasObject = options.Contains(Property.Object, IO.System.POI);
+            bool hasParentFacilityId = options.Contains(Property.ParentFacilityId, IO.System.POI);
+            bool hasStopId = options.Contains(Property.StopId, IO.System.POI);
+            bool hasWaiting = options.Contains(Property.Waiting, IO.System.POI);
 
             // Create alias for fields.（創造欄位的別名。）
             ref NativeList<BuildingStat> buildingStats = ref _shared.BuildingStats;
@@ -1664,6 +1726,10 @@ namespace Carto.Systems
                         {
                             GeoJson.WriteProperty(writer, Property.Address, POIAddresses[i].ToArray());
                         }
+                        if (hasAvgWaitingTime)
+                        {
+                            GeoJson.WriteProperty(writer, Property.AverageWaitingTime, poi.avgWaitingTime);
+                        }
                         if (hasCategory)
                         {
                             if (_categoryEntityMap.TryGetValue(entity, out NativeParallelHashSet<EnumWrapper<POICategory>> categories))
@@ -1688,6 +1754,18 @@ namespace Carto.Systems
                         {
                             Feature displayType = options.Display[(Property.Object, IO.System.Unknown)] ? originalObject : CommonUtils.GetFirstMatch(originalObject, IO.IO.FeatureDisplayOrder);
                             GeoJson.WriteProperty(writer, Property.Object, displayType.ToString("G"));
+                        }
+                        if (hasParentFacilityId)
+                        {
+                            GeoJson.WriteProperty(writer, Property.ParentFacilityId, (poi.isTransportStop && poi.hasOwner) ? IOUtils.GetEntityId(poi.owner) : string.Empty);
+                        }
+                        if (hasStopId)
+                        {
+                            GeoJson.WriteProperty(writer, Property.StopId, poi.isTransportStop ? IOUtils.GetEntityId(entity) : string.Empty);
+                        }
+                        if (hasWaiting)
+                        {
+                            GeoJson.WriteProperty(writer, Property.Waiting, poi.waiting);
                         }
 
                         writer.WriteEndObject();
@@ -2193,6 +2271,9 @@ namespace Carto.Systems
             public ComponentLookup<Game.Objects.Transform> transformLookup;
 
             [ReadOnly]
+            public ComponentLookup<Game.Routes.WaitingPassengers> waitingPassengersLookup;
+
+            [ReadOnly]
             public Coord center;
 
             [ReadOnly]
@@ -2220,6 +2301,7 @@ namespace Carto.Systems
             {
                 POI poi = new()
                 {
+                    avgWaitingTime = 0,
                     entity = stop,
                     address = default,
                     brand = -1,
@@ -2228,10 +2310,18 @@ namespace Carto.Systems
                     inGamePosition = transform.m_Position,
                     isAddressVerified = false,
                     isPrivate = false,
+                    isTransportStop = true,
                     location = Geodata.Transform.Apply(center.Shift(transform.m_Position.xzy), sourceCRS, targetCRS, sourceProjection, targetProjection).Round().ToDouble3(),
                     objectType = Feature.POITransport,
-                    owner = Entity.Null
+                    owner = Entity.Null,
+                    waiting = 0
                 };
+
+                if (waitingPassengersLookup.TryGetComponent(stop, out Game.Routes.WaitingPassengers waitingPassengers))
+                {
+                    poi.avgWaitingTime = waitingPassengers.m_AverageWaitingTime;
+                    poi.waiting = waitingPassengers.m_Count;
+                }
 
                 Entity stopOwner = stop;
 
