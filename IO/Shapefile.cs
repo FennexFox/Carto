@@ -570,7 +570,15 @@ namespace Carto.IO
             {
                 HashSet<Property> subsetCopy = new(subset);
                 subsetCopy.IntersectWith(superset);
+                if (IO.RequiredPropertyTable.TryGetValue(systemName, out HashSet<Property> requiredProperties))
+                {
+                    subsetCopy.UnionWith(requiredProperties);
+                }
                 WriteFieldDescriptors(writer, options, subsetCopy.OrderBy(p => p, new PropertyComparer()).ToHashSet(), out validatedFields);
+            }
+            else if (IO.RequiredPropertyTable.TryGetValue(systemName, out HashSet<Property> requiredOnly))
+            {
+                WriteFieldDescriptors(writer, options, requiredOnly.OrderBy(p => p, new PropertyComparer()).ToHashSet(), out validatedFields);
             }
 
             writer.Write((byte)13);
@@ -639,10 +647,10 @@ namespace Carto.IO
             while (enumerator.MoveNext())
             {
                 Property field = enumerator.Current;
-                string fieldName = Enum.GetName(typeof(Property), field);
+                string fieldName = IO.GetPropertyFieldName(field, FileFormat.Shapefile);
 
                 // Validate property registration.（檢驗屬性是否已被註冊。）
-                Type fieldType = IO.GetPropertyType(field, fieldName, options);
+                Type fieldType = IO.GetPropertyType(field, field.ToString(), options);
 
                 // Write non-composite fields.（寫入非複合欄位。）
                 if (FieldTypeTable.TryGetValue(fieldType, out char fieldSymbol))

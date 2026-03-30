@@ -198,10 +198,10 @@ namespace Carto.IO
         /// <exception cref="KeyNotFoundException"></exception>
         public static void WriteProperty(JsonTextWriter writer, Property property, object value, Options options = null)
         {
-            string propertyName = Enum.GetName(typeof(Property), property);
+            string propertyName = IO.GetPropertyFieldName(property, FileFormat.GeoJSON);
 
             // Validate property registration.（檢驗屬性是否已被註冊。）
-            Type expectedType = IO.GetPropertyType(property, propertyName, options);
+            Type expectedType = IO.GetPropertyType(property, property.ToString(), options);
 
             // Validate value's type.（檢驗數值的型別。）
             Type actualType = value?.GetType() ?? throw new ArgumentNullException(nameof(value), "The value cannot be null. 數值不可為空值。");

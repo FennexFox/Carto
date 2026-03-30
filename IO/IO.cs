@@ -5,6 +5,7 @@ using Game.UI;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
+using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Text;
@@ -34,8 +35,8 @@ namespace Carto.IO
             { System.Area, new() { Property.Name, Property.Object, Property.Age, Property.Area, Property.Company, Property.Employee, Property.Household, Property.Labor, Property.Profit, Property.Resident, Property.SexRatio, Property.Unlocked, Property.Wage} },
             { System.Building, new() { Property.Name, Property.Object, Property.Address, Property.Age, Property.Asset, Property.Brand, Property.Category, Property.Elevation, Property.Employee, Property.Height, Property.Household, Property.Labor, Property.Level, Property.Product, Property.Profit, Property.Resident, Property.SexRatio, Property.Storey, Property.Theme, Property.Value, Property.Wage, Property.Zone, Property.Zoning } },
             { System.Network, new() { Property.Name, Property.Object, Property.Asset, Property.Capacity, Property.Category, Property.Direction, Property.Discharge, Property.Elevation, Property.Form, Property.Lane, Property.Length, Property.Limit, Property.Load, Property.Volume, Property.Width } },
-            { System.POI, new() { Property.Name, Property.Object, Property.Address, Property.Category} },
-            { System.Route, new() { Property.Name, Property.Object, Property.Color, Property.Length, Property.Model, Property.Passenger, Property.Route, Property.Stop, Property.Transport, Property.Usage, Property.Vehicle, Property.Weight} },
+            { System.POI, new() { Property.Name, Property.Object, Property.Address, Property.AverageWaitingTime, Property.Category, Property.ParentFacilityId, Property.StopId, Property.Waiting } },
+            { System.Route, new() { Property.Name, Property.Object, Property.Color, Property.IsActive, Property.Length, Property.Model, Property.Passenger, Property.Route, Property.RouteId, Property.Stop, Property.TotalCapacity, Property.Transport, Property.Usage, Property.Vehicle, Property.Weight } },
             { System.Zoning, new() { Property.Name, Property.Object, Property.Color, Property.Density, Property.Theme, Property.Zoning} }
         };
 
@@ -75,7 +76,7 @@ namespace Carto.IO
         public static readonly HashSet<Property> BurstImcompatiblePropertyTable = new()
         {
             Property.Asset, Property.Brand, Property.Category, Property.Color, Property.Density, Property.Direction, Property.Form, Property.Model, Property.Name, Property.Object,
-            Property.Product, Property.Route, Property.Theme, Property.Transport, Property.Zone, Property.Zoning
+            Property.ParentFacilityId, Property.Product, Property.Route, Property.RouteId, Property.StopId, Property.Theme, Property.Transport, Property.Zone, Property.Zoning
         };
 
         /// <summary>
@@ -100,6 +101,29 @@ namespace Carto.IO
                     { FileFormat.Shapefile, new string[2] { "Rsdt_fmle", "Rsdt_male" } }
                 }
             }
+        };
+
+        /// <summary>
+        /// The look-up table of each property's exported field name.
+        /// </summary>
+        public static readonly Dictionary<Property, Dictionary<FileFormat, string>> PropertyFieldNameTable = new()
+        {
+            { Property.AverageWaitingTime, new() { { FileFormat.Unknown, "avg_waiting_time" }, { FileFormat.Shapefile, "avg_wait" } } },
+            { Property.IsActive, new() { { FileFormat.Unknown, "is_active" }, { FileFormat.Shapefile, "is_active" } } },
+            { Property.ParentFacilityId, new() { { FileFormat.Unknown, "parent_facility_id" }, { FileFormat.Shapefile, "parent_id" } } },
+            { Property.RouteId, new() { { FileFormat.Unknown, "route_id" }, { FileFormat.Shapefile, "route_id" } } },
+            { Property.StopId, new() { { FileFormat.Unknown, "stop_id" }, { FileFormat.Shapefile, "stop_id" } } },
+            { Property.TotalCapacity, new() { { FileFormat.Unknown, "total_capacity" }, { FileFormat.Shapefile, "tot_cap" } } },
+            { Property.Waiting, new() { { FileFormat.Unknown, "waiting" } } }
+        };
+
+        /// <summary>
+        /// The properties that are always exported as join keys.
+        /// </summary>
+        public static readonly Dictionary<System, HashSet<Property>> RequiredPropertyTable = new()
+        {
+            { System.POI, new() { Property.StopId } },
+            { System.Route, new() { Property.RouteId } }
         };
 
         /// <summary>
@@ -339,6 +363,7 @@ namespace Carto.IO
             { Property.Age, typeof(float) },
             { Property.Area, typeof(float) },
             { Property.Asset, typeof(string) },
+            { Property.AverageWaitingTime, typeof(int) },
             { Property.Brand, typeof(string) },
             { Property.Capacity, typeof(float) },
             { Property.Category, typeof(string) },
@@ -362,14 +387,18 @@ namespace Carto.IO
             { Property.Name, typeof(string) },
             { Property.Object, typeof(string) },
             { Property.Passenger, typeof(int) },
+            { Property.ParentFacilityId, typeof(string) },
             { Property.Product, typeof(string) },
             { Property.Profit, typeof(float) },
             { Property.Resident, typeof(int) },
             { Property.Route, typeof(string) },
+            { Property.RouteId, typeof(string) },
             { Property.SexRatio, typeof(float) },
             { Property.Stop, typeof(int) },
+            { Property.StopId, typeof(string) },
             { Property.Storey, typeof(int) },
             { Property.Theme, typeof(string) },
+            { Property.TotalCapacity, typeof(int) },
             { Property.Transport, typeof(string) },
             { Property.Unlocked, typeof(bool) },
             { Property.Usage, typeof(float) },
@@ -377,10 +406,12 @@ namespace Carto.IO
             { Property.Vehicle, typeof(int) },
             { Property.Volume, typeof(float) },
             { Property.Wage, typeof(float) },
+            { Property.Waiting, typeof(int) },
             { Property.Weight, typeof(int) },
             { Property.Width, typeof(float) },
             { Property.Zone, typeof(string) },
-            { Property.Zoning, typeof(string) }
+            { Property.Zoning, typeof(string) },
+            { Property.IsActive, typeof(bool) }
         };
 
         /// <summary>
@@ -570,6 +601,15 @@ namespace Carto.IO
                     bool zoningHasBoundary = options.Has(System.Zoning, VectorKind.Boundary);
 
                     // Write vector data.（寫入向量資料。）
+                    void WriteRouteStopCsvSidecar()
+                    {
+                        string routeStopPath = options.GetVectorSidecarPath("RouteStop", "csv");
+                        using FileStream fs = new(routeStopPath, FileMode.Create, FileAccess.Write, FileShare.None, 81920);
+                        using StreamWriter routeStopWriter = new(fs, new UTF8Encoding(false));
+                        Instance.Route.WriteRouteStopCSV(routeStopWriter, options);
+                        filesCount++;
+                    }
+
                     switch (options.VectorFormat)
                     {
                         case FileFormat.GeoJSON:
@@ -619,6 +659,7 @@ namespace Carto.IO
                                 {
                                     GeoJson.Write(options, System.Route, VectorKind.Centerline, Instance.Route.WriteCenterlineFeatures, OnReport);
                                     filesCount++;
+                                    WriteRouteStopCsvSidecar();
                                 }
                             }
                             break;
@@ -670,10 +711,12 @@ namespace Carto.IO
                                 {
                                     Shapefile.Write<Entity>(options, System.Route, VectorKind.Centerline, Instance.Route.WriteCenterlineSHP, Instance.Route.WriteCenterlineDBF, OnReport);
                                     filesCount += 5;
+                                    WriteRouteStopCsvSidecar();
                                 }
                             }
                             break;
                     }
+
                 }
 
                 if (useRaster)
@@ -784,6 +827,22 @@ namespace Carto.IO
             }
 
             return expectedType;
+        }
+
+        /// <summary>
+        /// Retrieve the exported field name of the property.
+        /// </summary>
+        public static string GetPropertyFieldName(Property property, FileFormat format = FileFormat.Unknown)
+        {
+            if (PropertyFieldNameTable.TryGetValue(property, out Dictionary<FileFormat, string> fieldNames))
+            {
+                if (fieldNames.TryGetValue(format, out string fieldName) || fieldNames.TryGetValue(FileFormat.Unknown, out fieldName))
+                {
+                    return fieldName;
+                }
+            }
+
+            return Enum.GetName(typeof(Property), property);
         }
 
         /// <summary>

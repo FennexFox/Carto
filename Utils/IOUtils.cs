@@ -12,6 +12,7 @@ using System.Linq;
 using System.Reflection;
 using System.Runtime.InteropServices;
 using System.Text;
+using Unity.Entities;
 
 namespace Carto.Utils
 {
@@ -237,6 +238,14 @@ namespace Carto.Utils
         }
 
         /// <summary>
+        /// Convert an entity into a snapshot-scoped identifier.
+        /// </summary>
+        public static string GetEntityId(Entity entity)
+        {
+            return entity == Entity.Null ? string.Empty : $"{entity.Index}:{entity.Version}";
+        }
+
+        /// <summary>
         /// Retrieve the embedded JSON resource as a dictionary.
         /// （獲得代表嵌入 JSON 資源的字典。）
         /// </summary>
@@ -362,6 +371,7 @@ namespace Carto.Utils
                         }
                         break;
                 }
+
             }
 
             if (useRaster)
@@ -376,6 +386,12 @@ namespace Carto.Utils
                             if (IsFileLocked(filePath)) lockedFiles.Add(filePath);
                         }
                         break;
+                }
+
+                if (useRoute && options.Has(IO.System.Route, VectorKind.Centerline))
+                {
+                    string routeStopPath = options.GetVectorSidecarPath("RouteStop", "csv");
+                    if (IsFileLocked(routeStopPath)) lockedFiles.Add(routeStopPath);
                 }
             }
 

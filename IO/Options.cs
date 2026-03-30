@@ -447,6 +447,18 @@ namespace Carto.IO
         }
 
         /// <summary>
+        /// Retrieve the exported vector sidecar file's path.
+        /// </summary>
+        /// <param name="featureName">The feature name used in the file pattern.</param>
+        /// <param name="extension">The file extension without leading period.</param>
+        /// <returns>The file path.</returns>
+        public string GetVectorSidecarPath(string featureName, string extension)
+        {
+            string file = IOUtils.RemoveInvalidChars(_fileBaseName.Replace("{Feature}", featureName));
+            return Path.ChangeExtension(IOUtils.CombinePath(GetFileDirectory(VectorFormat), file), extension.TrimStart('.'));
+        }
+
+        /// <summary>
         /// Retrieve the exported file's path.
         /// （獲得輸出檔案的路徑。）
         /// </summary>

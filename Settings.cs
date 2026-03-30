@@ -128,6 +128,7 @@ namespace Carto
             PropertyObjectPOI = true;
             PropertyObjectRoute = true;
             PropertyObjectZoning = true;
+            PropertyParentFacilityIdPOI = true;
             PropertyPassengerRoute = true;
             PropertyProductBuilding = false;
             PropertyProfitArea = false;
@@ -135,16 +136,20 @@ namespace Carto
             PropertyResidentArea = true;
             PropertyResidentBuilding = true;
             PropertyRouteRoute = false;
+            PropertyIsActiveRoute = true;
             PropertySexRatioArea = false;
             PropertySexRatioBuilding = false;
             PropertyStopRoute = true;
             PropertyThemeBuilding = false;
             PropertyThemeZoning = false;
+            PropertyTotalCapacityRoute = true;
             PropertyTransportRoute = true;
             PropertyUnlockedArea = true;
             PropertyUsageRoute = true;
             PropertyVehicleRoute = true;
             PropertyVolumeNetwork = false;
+            PropertyAverageWaitingTimePOI = true;
+            PropertyWaitingPOI = true;
             PropertyWageArea = false;
             PropertyWageBuilding = false;
             PropertyWeightRoute = true;
@@ -281,21 +286,26 @@ namespace Carto
         public const string PropertyModel = "Carto.Carto.Mod.Settings.PropertyModel";
         public const string PropertyName = "Carto.Carto.Mod.Settings.PropertyName";
         public const string PropertyObject = "Carto.Carto.Mod.Settings.PropertyObject";
+        public const string PropertyParentFacilityId = "Carto.Carto.Mod.Settings.PropertyParentFacilityId";
         public const string PropertyPassenger = "Carto.Carto.Mod.Settings.PropertyPassenger";
         public const string PropertyProduct = "Carto.Carto.Mod.Settings.PropertyProduct";
         public const string PropertyProfit = "Carto.Carto.Mod.Settings.PropertyProfit";
         public const string PropertyResident = "Carto.Carto.Mod.Settings.PropertyResident";
         public const string PropertyRoute = "Carto.Carto.Mod.Settings.PropertyRoute";
+        public const string PropertyIsActive = "Carto.Carto.Mod.Settings.PropertyIsActive";
         public const string PropertySexRatio = "Carto.Carto.Mod.Settings.PropertySexRatio";
         public const string PropertyStop = "Carto.Carto.Mod.Settings.PropertyStop";
         public const string PropertyStorey = "Carto.Carto.Mod.Settings.PropertyStorey";
         public const string PropertyTheme = "Carto.Carto.Mod.Settings.PropertyTheme";
+        public const string PropertyTotalCapacity = "Carto.Carto.Mod.Settings.PropertyTotalCapacity";
         public const string PropertyTransport = "Carto.Carto.Mod.Settings.PropertyTransport";
         public const string PropertyUnlocked = "Carto.Carto.Mod.Settings.PropertyUnlocked";
         public const string PropertyUsage = "Carto.Carto.Mod.Settings.PropertyUsage";
         public const string PropertyValue = "Carto.Carto.Mod.Settings.PropertyValue";
         public const string PropertyVehicle = "Carto.Carto.Mod.Settings.PropertyVehicle";
         public const string PropertyVolume = "Carto.Carto.Mod.Settings.PropertyVolume";
+        public const string PropertyAverageWaitingTime = "Carto.Carto.Mod.Settings.PropertyAverageWaitingTime";
+        public const string PropertyWaiting = "Carto.Carto.Mod.Settings.PropertyWaiting";
         public const string PropertyWage = "Carto.Carto.Mod.Settings.PropertyWage";
         public const string PropertyWeight = "Carto.Carto.Mod.Settings.PropertyWeight";
         public const string PropertyWidth = "Carto.Carto.Mod.Settings.PropertyWidth";
@@ -785,6 +795,7 @@ namespace Carto
                 PropertyObjectPOI = false;
                 PropertyObjectRoute = false;
                 PropertyObjectZoning = false;
+                PropertyParentFacilityIdPOI = false;
                 PropertyPassengerRoute = false;
                 PropertyProductBuilding = false;
                 PropertyProfitArea = false;
@@ -792,16 +803,20 @@ namespace Carto
                 PropertyResidentArea = false;
                 PropertyResidentBuilding = false;
                 PropertyRouteRoute = false;
+                PropertyIsActiveRoute = false;
                 PropertySexRatioArea = false;
                 PropertySexRatioBuilding = false;
                 PropertyStopRoute = false;
                 PropertyThemeBuilding = false;
                 PropertyThemeZoning = false;
+                PropertyTotalCapacityRoute = false;
                 PropertyTransportRoute = false;
                 PropertyUnlockedArea = false;
                 PropertyUsageRoute = false;
                 PropertyVehicleRoute = false;
                 PropertyVolumeNetwork = false;
+                PropertyAverageWaitingTimePOI = false;
+                PropertyWaitingPOI = false;
                 PropertyWageArea = false;
                 PropertyWageBuilding = false;
                 PropertyWeightRoute = false;
@@ -878,6 +893,7 @@ namespace Carto
                 PropertyObjectPOI = true;
                 PropertyObjectRoute = true;
                 PropertyObjectZoning = true;
+                PropertyParentFacilityIdPOI = true;
                 PropertyPassengerRoute = true;
                 PropertyProductBuilding = true;
                 PropertyProfitArea = true;
@@ -885,16 +901,20 @@ namespace Carto
                 PropertyResidentArea = true;
                 PropertyResidentBuilding = true;
                 PropertyRouteRoute = true;
+                PropertyIsActiveRoute = true;
                 PropertySexRatioArea = true;
                 PropertySexRatioBuilding = true;
                 PropertyStopRoute = true;
                 PropertyThemeBuilding = true;
                 PropertyThemeZoning = true;
+                PropertyTotalCapacityRoute = true;
                 PropertyTransportRoute = true;
                 PropertyUnlockedArea = true;
                 PropertyUsageRoute = true;
                 PropertyVehicleRoute = true;
                 PropertyVolumeNetwork = true;
+                PropertyAverageWaitingTimePOI = true;
+                PropertyWaitingPOI = true;
                 PropertyWageArea = true;
                 PropertyWageBuilding = true;
                 PropertyWeightRoute = true;
@@ -1294,10 +1314,22 @@ namespace Carto
         public bool PropertyObjectPOI { get; set; } = true;
 
         [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
+        [SettingsUIDisplayName(overrideId: PropertyParentFacilityId)]
+        [SettingsUIDescription(overrideId: PropertyParentFacilityId)]
+        [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectPOI), invert: true)]
+        public bool PropertyParentFacilityIdPOI { get; set; } = true;
+
+        [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
         [SettingsUIDisplayName(overrideId: PropertyObject)]
         [SettingsUIDescription(overrideId: PropertyObject)]
         [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectRoute), invert: true)]
         public bool PropertyObjectRoute { get; set; } = true;
+
+        [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
+        [SettingsUIDisplayName(overrideId: PropertyIsActive)]
+        [SettingsUIDescription(overrideId: PropertyIsActive)]
+        [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectRoute), invert: true)]
+        public bool PropertyIsActiveRoute { get; set; } = true;
 
         [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
         [SettingsUIDisplayName(overrideId: PropertyObject)]
@@ -1378,6 +1410,12 @@ namespace Carto
         public bool PropertyThemeZoning { get; set; } = false;
 
         [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
+        [SettingsUIDisplayName(overrideId: PropertyTotalCapacity)]
+        [SettingsUIDescription(overrideId: PropertyTotalCapacity)]
+        [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectRoute), invert: true)]
+        public bool PropertyTotalCapacityRoute { get; set; } = true;
+
+        [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
         [SettingsUIDisplayName(overrideId: PropertyTransport)]
         [SettingsUIDescription(overrideId: PropertyTransport)]
         [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectRoute), invert: true)]
@@ -1406,6 +1444,18 @@ namespace Carto
         [SettingsUIDescription(overrideId: PropertyVolume)]
         [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectNetwork), invert: true)]
         public bool PropertyVolumeNetwork { get; set; } = false;
+
+        [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
+        [SettingsUIDisplayName(overrideId: PropertyAverageWaitingTime)]
+        [SettingsUIDescription(overrideId: PropertyAverageWaitingTime)]
+        [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectPOI), invert: true)]
+        public bool PropertyAverageWaitingTimePOI { get; set; } = true;
+
+        [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
+        [SettingsUIDisplayName(overrideId: PropertyWaiting)]
+        [SettingsUIDescription(overrideId: PropertyWaiting)]
+        [SettingsUIHideByCondition(typeof(Settings), nameof(DoesUserSelectPOI), invert: true)]
+        public bool PropertyWaitingPOI { get; set; } = true;
 
         [SettingsUISection(PropertiesTab, PropertiesPropertyGroup)]
         [SettingsUIDisplayName(overrideId: PropertyWage)]
@@ -1908,10 +1958,14 @@ namespace Carto
                 if (FeaturePOITransport) feature |= IO.Feature.POITransport;
                 if (FeaturePOIUtility) feature |= IO.Feature.POIUtility;
                 if (GeometryLocationPOI) TryAddVectorKindEntry(vectorKinds, IO.System.POI, IO.VectorKind.Location);
+                TryAddPropertyEntry(properties, IO.System.POI, IO.Property.StopId);
                 if (PropertyNamePOI) TryAddPropertyEntry(properties, IO.System.POI, IO.Property.Name);
                 if (PropertyAddressPOI) TryAddPropertyEntry(properties, IO.System.POI, IO.Property.Address);
+                if (PropertyAverageWaitingTimePOI) TryAddPropertyEntry(properties, IO.System.POI, IO.Property.AverageWaitingTime);
                 if (PropertyCategoryPOI) TryAddPropertyEntry(properties, IO.System.POI, IO.Property.Category);
                 if (PropertyObjectPOI) TryAddPropertyEntry(properties, IO.System.POI, IO.Property.Object);
+                if (PropertyParentFacilityIdPOI) TryAddPropertyEntry(properties, IO.System.POI, IO.Property.ParentFacilityId);
+                if (PropertyWaitingPOI) TryAddPropertyEntry(properties, IO.System.POI, IO.Property.Waiting);
             }
             if (SystemRoute)
             {
@@ -1919,6 +1973,7 @@ namespace Carto
                 if (FeatureRouteCargo) feature |= IO.Feature.RouteCargo;
                 if (FeatureRoutePassenger) feature |= IO.Feature.RoutePassenger;
                 if (GeometryCenterlineRoute) TryAddVectorKindEntry(vectorKinds, IO.System.Route, IO.VectorKind.Centerline);
+                if (PropertyIsActiveRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.IsActive);
                 if (PropertyNameRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Name);
                 if (PropertyColorRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Color);
                 if (PropertyLengthRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Length);
@@ -1926,7 +1981,9 @@ namespace Carto
                 if (PropertyObjectRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Object);
                 if (PropertyPassengerRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Passenger);
                 if (PropertyRouteRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Route);
+                TryAddPropertyEntry(properties, IO.System.Route, IO.Property.RouteId);
                 if (PropertyStopRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Stop);
+                if (PropertyTotalCapacityRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.TotalCapacity);
                 if (PropertyTransportRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Transport);
                 if (PropertyUsageRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Usage);
                 if (PropertyVehicleRoute) TryAddPropertyEntry(properties, IO.System.Route, IO.Property.Vehicle);

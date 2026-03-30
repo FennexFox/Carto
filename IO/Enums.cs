@@ -593,6 +593,11 @@ namespace Carto.IO
         Household,
 
         /// <summary>
+        /// Whether the transportation route is active.
+        /// </summary>
+        IsActive,
+
+        /// <summary>
         /// The number of labor force reside in the area.（勞動力，居住於區域內的勞工數量。）
         /// </summary>
         Labor,
@@ -638,6 +643,11 @@ namespace Carto.IO
         Object,
 
         /// <summary>
+        /// The export snapshot identifier of the stop's parent facility.
+        /// </summary>
+        ParentFacilityId,
+
+        /// <summary>
         /// The number of the passenger of the route.（乘客，路線的乘客數量。）
         /// </summary>
         Passenger,
@@ -663,6 +673,11 @@ namespace Carto.IO
         Route,
 
         /// <summary>
+        /// The export snapshot identifier of the transportation route.
+        /// </summary>
+        RouteId,
+
+        /// <summary>
         /// The ratio of males to females in the area in percentage (%).（性別比，區域內男性對女性的比值，單位為百分比（%）。）
         /// </summary>
         SexRatio,
@@ -673,6 +688,11 @@ namespace Carto.IO
         Stop,
 
         /// <summary>
+        /// The export snapshot identifier of the transportation stop.
+        /// </summary>
+        StopId,
+
+        /// <summary>
         /// The number of above-ground levels of the building.（樓層，建築的地上樓層數量。）
         /// </summary>
         Storey,
@@ -681,6 +701,11 @@ namespace Carto.IO
         /// The style of the assets.（主題，資產的主題風格。）
         /// </summary>
         Theme,
+
+        /// <summary>
+        /// The total vehicle capacity on the route.
+        /// </summary>
+        TotalCapacity,
 
         /// <summary>
         /// The transportation mode of the route.（運輸，路線的運具分類。）
@@ -711,6 +736,16 @@ namespace Carto.IO
         /// The traffic volume of the networks in cars per hour (car/hr).（流量，網路上每小時通過的車輛數量，單位為車／小時（car/hr））
         /// </summary>
         Volume,
+
+        /// <summary>
+        /// The number of passengers currently waiting at the stop.
+        /// </summary>
+        Waiting,
+
+        /// <summary>
+        /// The average waiting time at the stop.
+        /// </summary>
+        AverageWaitingTime,
 
         /// <summary>
         /// The average wage of all labors in the area in ₡ per month (₡/month).（薪資，區域內所有勞工的平均薪資金額，單位為₡／月（₡/month）。）
